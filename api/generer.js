@@ -1,5 +1,5 @@
 
-module.exports = async function handler(req, res) {
+export default async function handler(req, res) {
 
     // Vérifier la méthode HTTP
     if (req.method !== "POST") {
