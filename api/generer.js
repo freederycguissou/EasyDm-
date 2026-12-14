@@ -61,7 +61,7 @@ export default async function handler(req, res) {
 
         // Appeler Gemini
         const response = await fetch(
-            "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
+            "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent",
             {
                 method: "POST",
                 headers: {
