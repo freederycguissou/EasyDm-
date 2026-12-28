@@ -1,0 +1,17 @@
+{
+  "name": "EasyDM — Assistant de réponses",
+  "short_name": "EasyDM",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#10101c",
+  "theme_color": "#10101c",
+  "description": "Trouve les bons mots avec EasyDM.",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
