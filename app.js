@@ -11,6 +11,7 @@ const state = {
 const toneButtons = [...document.querySelectorAll("#toneChips .chip")];
 const recipientButtons = [...document.querySelectorAll("#recipientChips .chip")];
 
+// Notifications
 function toast(message) {
   const el = $("toast");
   el.textContent = message;
@@ -18,17 +19,91 @@ function toast(message) {
   setTimeout(() => el.classList.remove("show"), 2600);
 }
 
-// Choix du destinataire
+// PROFIL PERSONNEL
+
+function loadWritingProfile() {
+  try {
+    const profile = localStorage.getItem("easydm_style_profile") || "";
+    const examples = JSON.parse(
+      localStorage.getItem("easydm_style_examples") || "[]"
+    );
+
+    $("writingProfile").value = profile;
+    $("writingExamples").value = Array.isArray(examples)
+      ? examples.join("\n")
+      : "";
+
+    $("profileStatus").textContent = profile || examples.length
+      ? "Ton profil est enregistré sur cet appareil."
+      : "Ton profil n'est pas encore enregistré.";
+  } catch {
+    $("profileStatus").textContent =
+      "Impossible de charger le profil enregistré.";
+  }
+}
+
+function saveWritingProfile() {
+  const profile = $("writingProfile").value.trim();
+
+  const examples = $("writingExamples").value
+    .split("\n")
+    .map(example => example.trim())
+    .filter(Boolean)
+    .slice(0, 10)
+    .map(example => example.slice(0, 500));
+
+  try {
+    localStorage.setItem("easydm_style_profile", profile);
+    localStorage.setItem(
+      "easydm_style_examples",
+      JSON.stringify(examples)
+    );
+
+    $("profileStatus").textContent =
+      "Profil enregistré avec succès sur cet appareil.";
+
+    toast("Ton profil EasyDM est enregistré.");
+  } catch {
+    toast("Impossible d'enregistrer le profil.");
+  }
+}
+
+function clearWritingProfile() {
+  try {
+    localStorage.removeItem("easydm_style_profile");
+    localStorage.removeItem("easydm_style_examples");
+
+    $("writingProfile").value = "";
+    $("writingExamples").value = "";
+
+    $("profileStatus").textContent =
+      "Ton profil n'est pas encore enregistré.";
+
+    toast("Profil effacé.");
+  } catch {
+    toast("Impossible d'effacer le profil.");
+  }
+}
+
+$("saveProfileBtn").addEventListener("click", saveWritingProfile);
+$("clearProfileBtn").addEventListener("click", clearWritingProfile);
+
+loadWritingProfile();
+
+// DESTINATAIRE
+
 recipientButtons.forEach(btn => {
   btn.addEventListener("click", () => {
     recipientButtons.forEach(b =>
       b.classList.toggle("selected", b === btn)
     );
+
     state.recipient = btn.dataset.value;
   });
 });
 
-// Choix des tons
+// TONS
+
 toneButtons.forEach(btn => {
   btn.addEventListener("click", () => {
     const value = btn.dataset.value;
@@ -42,12 +117,14 @@ toneButtons.forEach(btn => {
     }
 
     btn.classList.toggle("selected", state.tones.includes(value));
+
     $("toneHint").textContent =
       `${state.tones.length}/3 ton(s) sélectionné(s)`;
   });
 });
 
-// Importation et compression de capture
+// IMPORTATION DE CAPTURE
+
 $("imageInput").addEventListener("change", async e => {
   const file = e.target.files?.[0];
   if (!file) return;
@@ -60,46 +137,52 @@ $("imageInput").addEventListener("change", async e => {
     return toast("Image trop volumineuse (maximum 5 Mo).");
   }
 
-  const dataUrl = await new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result);
-    reader.onerror = reject;
-    reader.readAsDataURL(file);
-  });
+  try {
+    const dataUrl = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
 
-  const img = new Image();
+    const img = new Image();
 
-  img.onload = () => {
-    const scale = Math.min(
-      1,
-      1200 / Math.max(img.width, img.height)
-    );
+    img.onload = () => {
+      const scale = Math.min(
+        1,
+        1200 / Math.max(img.width, img.height)
+      );
 
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.round(img.width * scale);
-    canvas.height = Math.round(img.height * scale);
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
 
-    canvas.getContext("2d").drawImage(
-      img, 0, 0, canvas.width, canvas.height
-    );
+      canvas.getContext("2d").drawImage(
+        img, 0, 0, canvas.width, canvas.height
+      );
 
-    const compressed = canvas.toDataURL("image/jpeg", 0.72);
+      const compressed = canvas.toDataURL("image/jpeg", 0.72);
 
-    state.imageBase64 = compressed.split(",")[1];
-    state.mimeType = "image/jpeg";
+      state.imageBase64 = compressed.split(",")[1];
+      state.mimeType = "image/jpeg";
 
-    $("previewImg").src = compressed;
-    $("imageName").textContent = file.name;
-    $("imagePreview").hidden = false;
+      $("previewImg").src = compressed;
+      $("imageName").textContent = file.name;
+      $("imagePreview").hidden = false;
 
-    toast("Capture ajoutée.");
-  };
+      toast("Capture ajoutée.");
+    };
 
-  img.onerror = () => toast("Impossible de lire cette image.");
-  img.src = dataUrl;
+    img.onerror = () => toast("Impossible de lire cette image.");
+    img.src = dataUrl;
+
+  } catch {
+    toast("Erreur pendant la lecture de l'image.");
+  }
 });
 
-// Suppression de capture
+// RETIRER LA CAPTURE
+
 $("removeImage").addEventListener("click", () => {
   state.imageBase64 = null;
   state.mimeType = null;
@@ -107,7 +190,8 @@ $("removeImage").addEventListener("click", () => {
   $("imagePreview").hidden = true;
 });
 
-// Affichage des propositions
+// AFFICHAGE DES RÉPONSES
+
 function renderReplies(replies) {
   $("replyList").innerHTML = "";
 
@@ -142,14 +226,15 @@ function renderReplies(replies) {
     const explanation = document.createElement("div");
     explanation.className = "explanation";
     explanation.textContent =
-      `Pourquoi cette réponse ? ${r.explanation}`;
+      `Pourquoi cette réponse ? ${r.explanation || "Pour correspondre au contexte."}`;
 
     card.append(top, text, explanation);
     $("replyList").append(card);
   });
 }
 
-// Génération des réponses
+// GÉNÉRATION DES 5 RÉPONSES
+
 $("generateBtn").addEventListener("click", async () => {
   const message = $("message").value.trim();
 
@@ -170,6 +255,23 @@ $("generateBtn").addEventListener("click", async () => {
   $("results").hidden = true;
 
   try {
+    const styleProfile =
+      localStorage.getItem("easydm_style_profile") || "";
+
+    let styleExamples = [];
+
+    try {
+      const savedExamples = JSON.parse(
+        localStorage.getItem("easydm_style_examples") || "[]"
+      );
+
+      if (Array.isArray(savedExamples)) {
+        styleExamples = savedExamples.slice(0, 10);
+      }
+    } catch {
+      styleExamples = [];
+    }
+
     const response = await fetch("/api/reply", {
       method: "POST",
       headers: {
@@ -182,15 +284,8 @@ $("generateBtn").addEventListener("click", async () => {
         recipient: state.recipient,
         tones: state.tones,
         intention: $("intention").value.trim(),
-
-        // Profil d'écriture enregistré localement,
-        // s'il est configuré dans une prochaine étape.
-        styleProfile: localStorage.getItem("easydm_style_profile") || "",
-
-        // Exemples d'écriture enregistrés localement.
-        styleExamples: JSON.parse(
-          localStorage.getItem("easydm_style_examples") || "[]"
-        )
+        styleProfile,
+        styleExamples
       })
     });
 
@@ -200,7 +295,7 @@ $("generateBtn").addEventListener("click", async () => {
       data = await response.json();
     } catch {
       throw new Error(
-        "Le serveur n'a pas renvoyé de réponse JSON. Vérifie le déploiement Vercel."
+        "Le serveur n'a pas renvoyé de réponse JSON. Vérifie Vercel."
       );
     }
 
@@ -216,6 +311,7 @@ $("generateBtn").addEventListener("click", async () => {
       data.analysis || "Analyse non disponible.";
 
     $("detectedText").hidden = !data.detectedText;
+
     $("detectedText").textContent = data.detectedText
       ? `Texte détecté dans la capture : ${data.detectedText}`
       : "";
@@ -223,6 +319,7 @@ $("generateBtn").addEventListener("click", async () => {
     renderReplies(data.replies);
 
     $("results").hidden = false;
+
     $("results").scrollIntoView({
       behavior: "smooth",
       block: "start"
@@ -233,12 +330,14 @@ $("generateBtn").addEventListener("click", async () => {
   } finally {
     btn.disabled = false;
     btn.removeAttribute("aria-busy");
+
     btn.innerHTML =
       "<span>✦</span> Générer 5 réponses <span>→</span>";
   }
 });
 
-// Tutoriel de bienvenue
+// TUTORIEL
+
 const steps = [
   [
     "✦",
@@ -314,7 +413,8 @@ if (!localStorage.getItem("easydm_onboarding")) {
   $("onboarding").hidden = false;
 }
 
-// Service Worker
+// SERVICE WORKER
+
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     navigator.serviceWorker
