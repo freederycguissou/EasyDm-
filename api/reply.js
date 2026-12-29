@@ -107,7 +107,7 @@ export default async function handler(req, res) {
 - Utilise un ton profond, calme et légèrement poétique.
 - Privilégie les phrases courtes et marquantes.
 - Évite les menaces, la froideur agressive et le pessimisme.
-- Utilise parfois 🖤, 🌑 ou 🥀.
+- Utilise parfois 🖤,🧠,😎, 🌑 ou 🥀.
 `,
       "Court et direct": `
 - Va directement au but.
@@ -266,7 +266,7 @@ Produis exactement cinq propositions.
       } catch (error) {
         if (attempt === 2) {
           return res.status(502).json({
-            error: "Impossible de joindre Gemini après trois tentatives."
+            error: "Impossible de joindre EasyDM après trois tentatives."
           });
         }
       }
@@ -278,7 +278,7 @@ Produis exactement cinq propositions.
 
     if (!upstream || !upstream.ok) {
       return res.status(502).json({
-        error: "Gemini est temporairement indisponible."
+        error: "EasyDM est temporairement indisponible."
       });
     }
 
@@ -289,7 +289,7 @@ Produis exactement cinq propositions.
 
     if (!raw) {
       return res.status(502).json({
-        error: "Gemini n'a retourné aucun texte."
+        error: "EasyDM n'a retourné aucun texte."
       });
     }
 
@@ -304,7 +304,7 @@ Produis exactement cinq propositions.
       );
     } catch {
       return res.status(502).json({
-        error: "Format de réponse Gemini invalide."
+        error: "Format de réponse EasyDM invalide."
       });
     }
 
