@@ -22,16 +22,19 @@ export default async function handler(req, res) {
       mimeType = null,
       recipient = "Non précisé",
       tones = [],
-      intention = ""
+      intention = "",
+      styleProfile = "",
+      styleExamples = []
     } = req.body || {};
 
     if (
       typeof message !== "string" ||
       typeof intention !== "string" ||
-      (recipient !== null && typeof recipient !== "string")
+      typeof styleProfile !== "string" ||
+      typeof recipient !== "string"
     ) {
       return res.status(400).json({
-        error: "Les champs du message ou de l'intention sont invalides."
+        error: "Certains champs sont invalides."
       });
     }
 
@@ -53,6 +56,18 @@ export default async function handler(req, res) {
     }
 
     if (
+      !Array.isArray(styleExamples) ||
+      styleExamples.length > 10 ||
+      styleExamples.some(
+        example => typeof example !== "string" || example.length > 500
+      )
+    ) {
+      return res.status(400).json({
+        error: "Les exemples de style sont invalides."
+      });
+    }
+
+    if (
       image &&
       (
         typeof image !== "string" ||
@@ -64,28 +79,135 @@ export default async function handler(req, res) {
       });
     }
 
-    if (image && image.length > 3_200_000) {
+    if (image && image.length > 3200000) {
       return res.status(413).json({
-        error: "Image trop volumineuse. Réduis sa taille puis réessaie."
+        error: "Image trop volumineuse."
       });
     }
 
-    const prompt = `Tu es EasyDM, un assistant qui aide à rédiger des réponses respectueuses et authentiques.
+    const profile = styleProfile.slice(0, 1500);
+    const examples = styleExamples
+      .map((example, index) => `Exemple ${index + 1}: ${example}`)
+      .join("\n");
 
-Analyse le message fourni sans prétendre connaître avec certitude les pensées ou intentions de son auteur.
+    const styleInstructions = {
+      "Mystérieux": `
+- Utilise la subtilité et une pointe de suspense.
+- Évite de tout révéler immédiatement.
+- Fais des phrases naturelles, intrigantes et élégantes.
+- Utilise parfois 🌙, 👀 ou ✨.
+`,
+      "Aura_B": `
+- Adopte une attitude confiante, charismatique et naturelle.
+- Utilise une touche d'humour et de taquinerie légère.
+- Évite de paraître arrogant ou prétentieux.
+- Utilise parfois 😏, ✨ ou 🔥.
+`,
+      "Sombre": `
+- Utilise un ton profond, calme et légèrement poétique.
+- Privilégie les phrases courtes et marquantes.
+- Évite les menaces, la froideur agressive et le pessimisme.
+- Utilise parfois 🖤, 🌑 ou 🥀.
+`,
+      "Court et direct": `
+- Va directement au but.
+- Utilise des mots simples et naturels.
+- Évite les longues explications.
+- Ajoute un emoji uniquement s'il est pertinent.
+`
+    };
 
-Destinataire : ${String(recipient).slice(0, 100)}.
-Tons choisis : ${tones.join(", ")}.
-Intention : ${intention.slice(0, 500) || "Non précisée"}.
-Message saisi : ${message.slice(0, 5000) || "Lis le texte visible dans l'image."}
+    const selectedStyles = tones.map(tone => {
+      return `${tone}:\n${styleInstructions[tone] || "Respecte ce ton de manière naturelle."}`;
+    }).join("\n");
 
-Si une image est fournie, lis uniquement le texte visible utile à la conversation. Si le texte est illisible, dis-le et ne l'invente pas.
+    const prompt = `
+Tu es EasyDM, un assistant expert en communication naturelle.
 
-Produis exactement cinq propositions distinctes, naturelles et faciles à modifier.
-Évite les manipulations, la pression, les menaces, les insultes et les affirmations non fondées.
+OBJECTIF :
+Créer cinq réponses qui ressemblent à des messages réellement écrits par l'utilisateur, et non à des textes standardisés d'intelligence artificielle.
 
-Réponds uniquement avec un JSON valide de cette forme :
-{"analysis":"...","detectedText":"...","replies":[{"title":"...","text":"...","explanation":"..."}]}
+1. ADAPTATION AUTOMATIQUE
+
+Analyse le message et repère :
+- Le vocabulaire utilisé.
+- Les abréviations.
+- Le niveau de familiarité.
+- Les expressions locales et le jargon.
+- Les mélanges de langues.
+- La ponctuation.
+- La longueur habituelle des phrases.
+- Les emojis utilisés.
+
+Ne transforme pas automatiquement le langage familier en français soutenu.
+Ne corrige pas les expressions locales si elles sont compréhensibles.
+Ne copie pas les fautes artificiellement.
+
+2. PROFIL PERSONNEL
+
+Description du style personnel :
+${profile || "Aucun profil personnel fourni. Déduis le style à partir des messages disponibles."}
+
+Exemples de messages personnels :
+${examples || "Aucun exemple personnel fourni."}
+
+Utilise ces exemples comme référence pour le vocabulaire, le rythme et la manière de s'exprimer.
+
+Ne reproduis pas automatiquement les mêmes phrases.
+Ne reprends pas les informations privées contenues dans les exemples.
+
+3. DESTINATAIRE ET CONTEXTE
+
+Destinataire : ${recipient.slice(0, 100)}
+Intention : ${intention.slice(0, 500) || "Non précisée"}
+
+Message reçu :
+${message.slice(0, 5000) || "Lis le texte visible dans l'image."}
+
+4. STYLES DEMANDÉS
+
+${selectedStyles}
+
+Si plusieurs styles sont sélectionnés, combine-les intelligemment.
+Chaque proposition doit respecter les styles choisis.
+Ne produis pas cinq réponses identiques avec seulement quelques mots changés.
+
+5. EMOJIS
+
+Utilise des emojis de manière naturelle.
+Ils doivent correspondre au contexte et au style.
+Varie leur utilisation.
+Ne surcharge jamais les messages.
+Certaines propositions peuvent ne contenir aucun emoji si cela paraît plus naturel.
+
+6. QUALITÉ
+
+Les cinq réponses doivent être :
+- Naturelles et crédibles.
+- Différentes les unes des autres.
+- Adaptées au destinataire.
+- Faciles à envoyer ou modifier.
+- Respectueuses et sans manipulation émotionnelle.
+
+N'invente pas les intentions de l'autre personne.
+Si une image est fournie, lis uniquement le texte visible utile.
+Si le texte est illisible, indique-le sans l'inventer.
+
+Réponds uniquement avec un JSON valide :
+
+{
+  "analysis": "Analyse courte du contexte",
+  "detectedText": "Texte détecté dans l'image",
+  "replies": [
+    {
+      "title": "Nom de la proposition",
+      "text": "Réponse à envoyer",
+      "explanation": "Pourquoi cette réponse convient"
+    }
+  ]
+}
+
+Produis exactement cinq propositions.
 `;
 
     const parts = [{ text: prompt }];
@@ -102,7 +224,6 @@ Réponds uniquement avec un JSON valide de cette forme :
     let upstream;
     let payload = {};
 
-    // Trois tentatives en cas de surcharge temporaire
     for (let attempt = 0; attempt < 3; attempt++) {
       try {
         upstream = await fetch(
@@ -114,12 +235,10 @@ Réponds uniquement avec un JSON valide de cette forme :
               "x-goog-api-key": apiKey
             },
             body: JSON.stringify({
-              contents: [
-                {
-                  role: "user",
-                  parts
-                }
-              ],
+              contents: [{
+                role: "user",
+                parts
+              }],
               generationConfig: {
                 responseMimeType: "application/json",
                 maxOutputTokens: 2200
@@ -130,21 +249,17 @@ Réponds uniquement avec un JSON valide de cette forme :
 
         payload = await upstream.json().catch(() => ({}));
 
-        if (upstream.ok) {
-          break;
-        }
+        if (upstream.ok) break;
 
         const retryable = [429, 500, 502, 503, 504].includes(
           upstream.status
         );
 
         if (!retryable || attempt === 2) {
-          const details =
-            payload?.error?.message ||
-            "Erreur lors de l'appel à Gemini.";
-
           return res.status(502).json({
-            error: `Gemini (${upstream.status}) : ${details}`
+            error: `Gemini (${upstream.status}) : ${
+              payload?.error?.message || "Erreur inconnue."
+            }`
           });
         }
 
@@ -163,11 +278,10 @@ Réponds uniquement avec un JSON valide de cette forme :
 
     if (!upstream || !upstream.ok) {
       return res.status(502).json({
-        error: "Gemini reste temporairement indisponible."
+        error: "Gemini est temporairement indisponible."
       });
     }
 
-    // Récupération de la réponse Gemini
     const raw = payload?.candidates?.[0]?.content?.parts
       ?.map(part => part.text || "")
       .join("")
@@ -175,11 +289,10 @@ Réponds uniquement avec un JSON valide de cette forme :
 
     if (!raw) {
       return res.status(502).json({
-        error: "Gemini n'a retourné aucun texte. Réessaie."
+        error: "Gemini n'a retourné aucun texte."
       });
     }
 
-    // Conversion du JSON reçu
     let result;
 
     try {
@@ -191,11 +304,10 @@ Réponds uniquement avec un JSON valide de cette forme :
       );
     } catch {
       return res.status(502).json({
-        error: "Gemini a renvoyé un format inattendu. Réessaie."
+        error: "Format de réponse Gemini invalide."
       });
     }
 
-    // Vérification des cinq propositions
     if (
       !result ||
       typeof result.analysis !== "string" ||
@@ -210,7 +322,7 @@ Réponds uniquement avec un JSON valide de cette forme :
       )
     ) {
       return res.status(502).json({
-        error: "Gemini n'a pas fourni les cinq réponses attendues."
+        error: "Les cinq réponses attendues sont absentes."
       });
     }
 
@@ -218,7 +330,7 @@ Réponds uniquement avec un JSON valide de cette forme :
 
   } catch (error) {
     return res.status(500).json({
-      error: "Erreur serveur. Vérifie le déploiement puis réessaie."
+      error: "Erreur serveur. Vérifie le déploiement."
     });
   }
 }
