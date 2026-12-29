@@ -45,14 +45,63 @@ Réponds uniquement avec un JSON valide de cette forme :
     const parts = [{ text: prompt }];
     if (image) parts.push({ inline_data: { mime_type: mimeType, data: image } });
 
-    const upstream = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
-      body: JSON.stringify({
-        contents: [{ role: "user", parts }],
-        generationConfig: { responseMimeType: "application/json", maxOutputTokens: 2200 }
-      })
-    });
+
+    let upstream;
+    let payload = {};
+
+    // Jusqu'à 3 tentatives en cas de surcharge temporaire
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        upstream = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "x-goog-api-key": apiKey
+            },
+            body: JSON.stringify({
+              contents: [{ role: "user", parts }],
+              generationConfig: {
+                responseMimeType: "application/json",
+                maxOutputTokens: 2200
+              }
+            })
+          }
+        );
+
+        payload = await upstream.json().catch(() => ({}));
+
+        if (upstream.ok) break;
+
+        const retryable = [429, 500, 502, 503, 504].includes(upstream.status);
+
+        if (!retryable || attempt === 2) {
+          const details = payload?.error?.message || "Erreur lors de l'appel à Gemini.";
+          return res.status(502).json({
+            error: `Gemini (${upstream.status}) : ${details}`
+          });
+        }
+
+      } catch (error) {
+        if (attempt === 2) {
+          return res.status(502).json({
+            error: "Impossible de joindre Gemini après trois tentatives."
+          });
+        }
+      }
+
+      await new Promise(resolve =>
+        setTimeout(resolve, 1000 * (attempt + 1))
+      );
+    }
+
+    if (!upstream || !upstream.ok) {
+      return res.status(502).json({
+        error: "Gemini reste temporairement indisponible."
+      });
+    }
+
 
     const payload = await upstream.json().catch(() => ({}));
     if (!upstream.ok) {
