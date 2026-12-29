@@ -1,4 +1,4 @@
-# EasyDM V1.2 — version corrigée
+# EasyDM V2 — version corrigée
 
 EasyDM est une application web mobile qui aide à comprendre un message et à préparer cinq réponses possibles avec une explication pour chacune.
 
