@@ -1,93 +1,47 @@
-
 <!doctype html>
 <html lang="fr">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#10101c">
-  <meta name="description" content="EasyDM, conçu par NEXEURA GUISSOULabs, t'aide à trouver les bons mots et à communiquer naturellement.">
-  <meta name="application-name" content="EasyDM">
-  <meta name="author" content="NEXEURA GUISSOULabs">
-
+  <meta name="description" content="EasyDM t'aide à trouver les bons mots.">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./style.css">
-
-  <title>EasyDM — Ton assistant intelligent de réponses</title>
+  <title>EasyDM — Trouve les bons mots</title>
 </head>
-
 <body>
   <header class="topbar">
-    <a class="brand" href="#" aria-label="EasyDM accueil">
-      Easy<span>DM</span>
-    </a>
-
+    <a class="brand" href="#" aria-label="EasyDM accueil">Easy<span>DM</span></a>
     <span class="top-tag">Ton assistant de réponses</span>
-
     <button class="icon-btn" id="helpBtn" aria-label="Aide">?</button>
   </header>
 
   <main class="shell">
     <section class="hero">
-      <div class="eyebrow">
-        <span class="spark">✦</span>
-        TON ASSISTANT INTELLIGENT
-      </div>
-
+      <div class="eyebrow"><span class="spark">✦</span> TON ASSISTANT INTELLIGENT</div>
       <h1>Les bons mots,<br><span>au bon moment.</span></h1>
-
-      <p>
-        Ajoute un message, choisis ton style et découvre
-        cinq façons naturelles de répondre.
-      </p>
+      <p>Ajoute un message, choisis ton style et découvre cinq façons de répondre.</p>
     </section>
 
     <section class="panel">
-      <div class="section-head">
-        <span class="step">01</span>
-        <div>
-          <h2>Le message reçu</h2>
-          <p>Importe une capture ou écris le message.</p>
-        </div>
-      </div>
-
+      <div class="section-head"><span class="step">01</span><div><h2>Le message reçu</h2><p>Importe une capture ou écris le message.</p></div></div>
       <label class="upload" for="imageInput">
         <span class="upload-icon">＋</span>
-        <span>
-          <strong>Ajouter une capture d'écran</strong>
-          <small>PNG, JPG ou WebP · traitement pour cette demande</small>
-        </span>
+        <span><strong>Ajouter une capture d'écran</strong><small>PNG, JPG ou WebP · traitement pour cette demande</small></span>
         <span class="upload-arrow">↗</span>
       </label>
-
-      <input id="imageInput" type="file"
-        accept="image/png,image/jpeg,image/webp" hidden>
-
+      <input id="imageInput" type="file" accept="image/png,image/jpeg,image/webp" hidden>
       <div id="imagePreview" class="image-preview" hidden>
         <img id="previewImg" alt="Aperçu de la capture">
-        <div>
-          <strong id="imageName"></strong>
-          <button id="removeImage" class="text-btn" type="button">
-            Retirer
-          </button>
-        </div>
+        <div><strong id="imageName"></strong><button id="removeImage" class="text-btn">Retirer</button></div>
       </div>
-
       <div class="or"><span>OU COLLE LE MESSAGE ICI</span></div>
-
-      <textarea id="message" rows="4"
-        placeholder="Ex. : Salut, tu es disponible demain ?"></textarea>
+      <textarea id="message" rows="4" placeholder="Ex. : Salut, tu es disponible demain ?"></textarea>
     </section>
 
     <section class="panel">
-      <div class="section-head">
-        <span class="step">02</span>
-        <div>
-          <h2>À qui écris-tu ?</h2>
-          <p>Pour adapter le contexte et le vocabulaire.</p>
-        </div>
-      </div>
-
+      <div class="section-head"><span class="step">02</span><div><h2>À qui écris-tu ?</h2><p>Pour adapter le contexte et le vocabulaire.</p></div></div>
       <div class="chips" id="recipientChips">
         <button class="chip selected" data-value="Crush">Crush</button>
         <button class="chip" data-value="Copine / copain">Copine / copain</button>
@@ -106,14 +60,7 @@
     </section>
 
     <section class="panel">
-      <div class="section-head">
-        <span class="step">03</span>
-        <div>
-          <h2>Ton style de réponse</h2>
-          <p>Choisis de 1 à 3 tons maximum.</p>
-        </div>
-      </div>
-
+      <div class="section-head"><span class="step">03</span><div><h2>Ton style de réponse</h2><p>Choisis de 1 à 3 tons maximum.</p></div></div>
       <div class="chips tone-chips" id="toneChips">
         <button class="chip" data-value="Naturel">Naturel</button>
         <button class="chip" data-value="Amical">Amical</button>
@@ -127,109 +74,38 @@
         <button class="chip" data-value="Aura_B">Aura_B</button>
         <button class="chip" data-value="Sombre">Sombre</button>
       </div>
-
-      <p class="hint" id="toneHint">0/3 ton(s) sélectionné(s)</p>
-    </section>
-
-    <!-- NOUVEAU PROFIL PERSONNEL -->
-    <section class="panel" id="writingProfilePanel">
-      <div class="section-head">
-        <span class="step">04</span>
-        <div>
-          <h2>Mon profil d'écriture</h2>
-          <p>Aide EasyDM à apprendre ta manière d'écrire.</p>
-        </div>
-      </div>
-
-      <label for="writingProfile">
-        Décris ta façon habituelle de communiquer
-      </label>
-
-      <textarea
-        id="writingProfile"
-        rows="3"
-        maxlength="1000"
-        placeholder="Ex. : J'écris naturellement, j'utilise parfois des abréviations, des expressions locales et quelques emojis. Je préfère les phrases courtes..."
-      ></textarea>
-
-      <label for="writingExamples">
-        Quelques exemples de tes messages
-      </label>
-
-      <textarea
-        id="writingExamples"
-        rows="4"
-        placeholder="Exemple 1 : Ça va tranquille ?&#10;Exemple 2 : On se capte après.&#10;Exemple 3 : D'accord, pas de souci."
-      ></textarea>
-
-      <p class="hint" id="profileStatus">
-        Ton profil n'est pas encore enregistré.
-      </p>
-
-      <div class="profile-actions">
-        <button class="primary-btn" id="saveProfileBtn" type="button">
-          Enregistrer mon profil
-        </button>
-
-        <button class="text-btn" id="clearProfileBtn" type="button">
-          Effacer mon profil
-        </button>
-      </div>
-
-      <p class="hint">
-        Tes informations sont enregistrées sur cet appareil.
-        Elles seront envoyées au serveur lors de la génération pour adapter les réponses.
-      </p>
+      <p class="hint" id="toneHint">0/3 ton sélectionné</p>
     </section>
 
     <section class="panel">
-      <div class="section-head">
-        <span class="step">05</span>
-        <div>
-          <h2>Ce que tu veux exprimer</h2>
-          <p>Facultatif : donne une intention à EasyDM.</p>
-        </div>
-      </div>
-
-      <textarea id="intention" rows="3"
-        placeholder="Ex. : Je veux répondre gentiment et proposer un autre jour."></textarea>
+      <div class="section-head"><span class="step">04</span><div><h2>Ta signature d’écriture</h2><p>Décris ta façon naturelle de parler pour des propositions plus proches de ton style.</p></div></div>
+      <textarea id="writingProfile" rows="2" maxlength="700" placeholder="Ex. : Je parle simplement, avec des phrases courtes."></textarea>
+      <label class="field-label" for="writingExamples">Quelques exemples de tes expressions (facultatif)</label>
+      <textarea id="writingExamples" rows="3" maxlength="1800" placeholder="Une expression par ligne…"></textarea>
+      <div class="profile-actions"><button class="secondary-btn" id="saveProfileBtn" type="button">Enregistrer mon style</button><button class="text-btn" id="clearProfileBtn" type="button">Effacer</button></div>
+      <p class="hint" id="profileStatus">Ton profil reste enregistré sur cet appareil.</p>
+    </section>
+    <section class="panel">
+      <div class="section-head"><span class="step">05</span><div><h2>Langue et intention</h2><p>Précise la langue ou le mélange souhaité.</p></div></div>
+      <label class="field-label" for="language">Langue de réponse</label>
+      <select id="language" class="select-field"><option value="Même langue que le message">Même langue que le message</option><option value="Français">Français</option><option value="Français avec expressions locales si approprié">Français avec expressions locales si approprié</option><option value="Anglais">Anglais</option><option value="Mélange français et anglais">Mélange français et anglais</option><option value="Mooré uniquement si je le demande ou fournis des exemples">Mooré (si je le demande)</option></select>
+      <label class="field-label" for="intention">Ce que tu veux exprimer</label>
+      <textarea id="intention" rows="3" placeholder="Ex. : Je veux répondre gentiment et proposer un autre jour."></textarea>
     </section>
 
-    <button class="primary-btn" id="generateBtn" type="button">
-      <span>✦</span>
-      Générer 5 réponses
-      <span>→</span>
-    </button>
-
-    <p class="privacy-note">
-      Relis et adapte toujours les propositions avant de les envoyer.
-      EasyDM ne transmet aucun message à ta place.
-    </p>
+    <button class="primary-btn" id="generateBtn"><span>✦</span> Générer 5 réponses <span>→</span></button>
+    <p class="privacy-note">Relis et adapte toujours les propositions avant de les envoyer. EasyDM ne transmet aucun message à ta place.</p>
 
     <section id="results" class="results" hidden>
-      <div class="results-title">
-        <div>
-          <div class="eyebrow">PROPOSITIONS EASYDM</div>
-          <h2>À toi de choisir.</h2>
-        </div>
-        <span class="result-count">5 idées</span>
-      </div>
-
+      <div class="results-title"><div><div class="eyebrow">TES PROPOSITIONS</div><h2>À toi de choisir.</h2></div><span class="result-count">5 idées</span></div>
       <div id="analysis" class="analysis"></div>
       <div id="detectedText" class="detected" hidden></div>
       <div id="replyList"></div>
     </section>
+      <section class="privacy-panel"><strong>Centre de confidentialité</strong><p>Ton profil d’écriture est stocké dans le navigateur de cet appareil. Le message et la capture sélectionnés sont envoyés au serveur pour produire les propositions.</p><button class="text-btn" id="clearLocalDataBtn" type="button">Effacer mes préférences locales</button></section>
   </main>
 
-  <footer>
-    <strong>EasyDM</strong>
-    <span>
-      Conçu par l'entreprise
-      <strong>NEXEURA GUISSOULabs</strong>
-    </span>
-    <small>Pour t'aider à trouver les bons mots et communiquer naturellement.</small>
-    <small>© 2026 NEXEURA GUISSOULabs · Tous droits réservés.</small>
-  </footer>
+  <footer>EasyDM · Une création de l'entreprise NEXEURA GUISSOULabs · Pour trouver les mots qui te ressemblent.</footer>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
@@ -238,33 +114,16 @@
       <div class="modal-brand">Easy<span>DM</span></div>
       <div class="onboard-icon" id="onboardIcon">✦</div>
       <div class="progress"><span id="progressBar"></span></div>
-
       <div class="eyebrow" id="onboardCount">ÉTAPE 1/4</div>
       <h2 id="onboardTitle">Bienvenue sur EasyDM</h2>
       <p id="onboardText"></p>
-
       <div id="practice" hidden>
-        <div class="practice-message">
-          Message fictif : « Salut, tu es disponible demain ? »
-        </div>
-
-        <textarea id="practiceAnswer" rows="2"
-          placeholder="Écris une réponse d'essai..."></textarea>
-
-        <p class="hint" id="practiceHint">
-          Essaie d'écrire une réponse naturelle.
-        </p>
+        <div class="practice-message">Message fictif : « Salut, tu es disponible demain ? »</div>
+        <textarea id="practiceAnswer" rows="2" placeholder="Écris une réponse d'essai..."></textarea>
+        <p class="hint" id="practiceHint">Essaie d'écrire une réponse naturelle.</p>
       </div>
-
-      <button class="primary-btn" id="onboardNext" type="button">
-        Continuer →
-      </button>
-
-      <button class="text-btn skip-btn" id="onboardSkip" type="button">
-        Passer le tutoriel
-      </button>
-
-      <small class="modal-signature">Un produit NEXEURA GUISSOULabs</small>
+      <button class="primary-btn" id="onboardNext">Continuer →</button>
+      <button class="text-btn skip-btn" id="onboardSkip">Passer le tutoriel</button>
     </div>
   </div>
 
