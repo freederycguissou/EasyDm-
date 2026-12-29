@@ -11,128 +11,24 @@ const state = {
 const toneButtons = [...document.querySelectorAll("#toneChips .chip")];
 const recipientButtons = [...document.querySelectorAll("#recipientChips .chip")];
 
-const PROFILE_KEY = "easydm_writing_profile";
-
-// ------------------------------
-// NOTIFICATIONS
-// ------------------------------
-
 function toast(message) {
   const el = $("toast");
-  if (!el) return;
-
   el.textContent = message;
   el.classList.add("show");
-
   setTimeout(() => el.classList.remove("show"), 2600);
 }
 
-// ------------------------------
-// PROFIL D'ÉCRITURE PERSONNEL
-// ------------------------------
-
-function loadProfile() {
-  try {
-    return localStorage.getItem(PROFILE_KEY) || "";
-  } catch {
-    return "";
-  }
-}
-
-function saveProfile(value) {
-  try {
-    localStorage.setItem(PROFILE_KEY, value);
-    return true;
-  } catch {
-    toast("Impossible d'enregistrer le profil sur cet appareil.");
-    return false;
-  }
-}
-
-function createProfilePanel() {
-  if ($("writingProfilePanel")) return;
-
-  const panel = document.createElement("section");
-  panel.id = "writingProfilePanel";
-
-  panel.style.cssText = `
-    margin: 18px 0;
-    padding: 16px;
-    border: 1px solid rgba(140,140,140,.25);
-    border-radius: 14px;
-    background: rgba(128,128,128,.07);
-  `;
-
-  const title = document.createElement("h3");
-  title.textContent = "✍️ Mon style d'écriture";
-
-  const description = document.createElement("p");
-  description.textContent =
-    "Ajoute quelques exemples de tes messages habituels. EasyDM s'en servira pour adapter les propositions à ta manière de t'exprimer.";
-
-  description.style.cssText = "font-size:13px;opacity:.8;";
-
-  const textarea = document.createElement("textarea");
-  textarea.id = "writingProfile";
-  textarea.placeholder =
-    "Exemples :\nWesh ça va ?\nAh ouais sérieux ? 😂\nOn se capte après...\n\nÉcris ici tes expressions habituelles.";
-  textarea.value = loadProfile();
-  textarea.rows = 5;
-
-  textarea.style.cssText = `
-    width:100%;
-    box-sizing:border-box;
-    padding:12px;
-    border-radius:10px;
-    border:1px solid rgba(128,128,128,.35);
-    background:transparent;
-    color:inherit;
-    font:inherit;
-    resize:vertical;
-  `;
-
-  const status = document.createElement("small");
-  status.id = "profileStatus";
-  status.textContent = "Profil enregistré sur cet appareil.";
-  status.style.cssText = "display:block;margin-top:8px;opacity:.7;";
-
-  textarea.addEventListener("input", () => {
-    if (saveProfile(textarea.value)) {
-      status.textContent = "✓ Profil enregistré automatiquement.";
-    }
-  });
-
-  panel.append(title, description, textarea, status);
-
-  const anchor = $("intention")?.parentElement || $("generateBtn")?.parentElement;
-
-  if (anchor) {
-    anchor.insertAdjacentElement("beforebegin", panel);
-  } else {
-    document.body.appendChild(panel);
-  }
-}
-
-createProfilePanel();
-
-// ------------------------------
-// DESTINATAIRE
-// ------------------------------
-
+// Choix du destinataire
 recipientButtons.forEach(btn => {
   btn.addEventListener("click", () => {
-    recipientButtons.forEach(b => {
-      b.classList.toggle("selected", b === btn);
-    });
-
+    recipientButtons.forEach(b =>
+      b.classList.toggle("selected", b === btn)
+    );
     state.recipient = btn.dataset.value;
   });
 });
 
-// ------------------------------
-// TONS
-// ------------------------------
-
+// Choix des tons
 toneButtons.forEach(btn => {
   btn.addEventListener("click", () => {
     const value = btn.dataset.value;
@@ -146,19 +42,14 @@ toneButtons.forEach(btn => {
     }
 
     btn.classList.toggle("selected", state.tones.includes(value));
-
     $("toneHint").textContent =
       `${state.tones.length}/3 ton(s) sélectionné(s)`;
   });
 });
 
-// ------------------------------
-// AJOUT D'IMAGE
-// ------------------------------
-
+// Importation et compression de capture
 $("imageInput").addEventListener("change", async e => {
   const file = e.target.files?.[0];
-
   if (!file) return;
 
   if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
@@ -169,89 +60,56 @@ $("imageInput").addEventListener("change", async e => {
     return toast("Image trop volumineuse (maximum 5 Mo).");
   }
 
-  try {
-    const dataUrl = await new Promise((resolve, reject) => {
-      const reader = new FileReader();
+  const dataUrl = await new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
 
-      reader.onload = () => resolve(reader.result);
-      reader.onerror = reject;
+  const img = new Image();
 
-      reader.readAsDataURL(file);
-    });
+  img.onload = () => {
+    const scale = Math.min(
+      1,
+      1200 / Math.max(img.width, img.height)
+    );
 
-    const img = new Image();
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(img.width * scale);
+    canvas.height = Math.round(img.height * scale);
 
-    img.onload = () => {
-      const scale = Math.min(
-        1,
-        1200 / Math.max(img.width, img.height)
-      );
+    canvas.getContext("2d").drawImage(
+      img, 0, 0, canvas.width, canvas.height
+    );
 
-      const canvas = document.createElement("canvas");
+    const compressed = canvas.toDataURL("image/jpeg", 0.72);
 
-      canvas.width = Math.round(img.width * scale);
-      canvas.height = Math.round(img.height * scale);
+    state.imageBase64 = compressed.split(",")[1];
+    state.mimeType = "image/jpeg";
 
-      const context = canvas.getContext("2d");
+    $("previewImg").src = compressed;
+    $("imageName").textContent = file.name;
+    $("imagePreview").hidden = false;
 
-      if (!context) {
-        return toast("Impossible de traiter cette image.");
-      }
+    toast("Capture ajoutée.");
+  };
 
-      context.drawImage(
-        img,
-        0,
-        0,
-        canvas.width,
-        canvas.height
-      );
-
-      const compressed = canvas.toDataURL("image/jpeg", 0.72);
-
-      state.imageBase64 = compressed.split(",")[1];
-      state.mimeType = "image/jpeg";
-
-      $("previewImg").src = compressed;
-      $("imageName").textContent = file.name;
-      $("imagePreview").hidden = false;
-
-      toast("Capture ajoutée.");
-    };
-
-    img.onerror = () => toast("Impossible de lire cette image.");
-
-    img.src = dataUrl;
-
-  } catch {
-    toast("Erreur pendant la lecture de l'image.");
-  }
+  img.onerror = () => toast("Impossible de lire cette image.");
+  img.src = dataUrl;
 });
 
-// ------------------------------
-// SUPPRIMER IMAGE
-// ------------------------------
-
+// Suppression de capture
 $("removeImage").addEventListener("click", () => {
   state.imageBase64 = null;
   state.mimeType = null;
-
   $("imageInput").value = "";
   $("imagePreview").hidden = true;
 });
 
-// ------------------------------
-// AFFICHAGE DES RÉPONSES
-// ------------------------------
-
+// Affichage des propositions
 function renderReplies(replies) {
-  const list = $("replyList");
-
-  list.innerHTML = "";
-
-  if (!Array.isArray(replies) || replies.length === 0) {
-    list.textContent = "Aucune proposition reçue.";
-    return;
-  }
+  $("replyList").innerHTML = "";
 
   replies.forEach((r, i) => {
     const card = document.createElement("article");
@@ -267,11 +125,9 @@ function renderReplies(replies) {
     copy.className = "copy-btn";
     copy.textContent = "Copier";
 
-    const replyText = String(r.text || "");
-
     copy.addEventListener("click", async () => {
       try {
-        await navigator.clipboard.writeText(replyText);
+        await navigator.clipboard.writeText(r.text);
         toast("Réponse copiée.");
       } catch {
         toast("Copie non disponible sur ce navigateur.");
@@ -281,22 +137,19 @@ function renderReplies(replies) {
     top.append(title, copy);
 
     const text = document.createElement("p");
-    text.textContent = replyText;
+    text.textContent = r.text;
 
     const explanation = document.createElement("div");
     explanation.className = "explanation";
     explanation.textContent =
-      `Pourquoi cette réponse ? ${r.explanation || "Proposition adaptée au contexte."}`;
+      `Pourquoi cette réponse ? ${r.explanation}`;
 
     card.append(top, text, explanation);
-    list.append(card);
+    $("replyList").append(card);
   });
 }
 
-// ------------------------------
-// GÉNÉRATION DES RÉPONSES
-// ------------------------------
-
+// Génération des réponses
 $("generateBtn").addEventListener("click", async () => {
   const message = $("message").value.trim();
 
@@ -316,32 +169,12 @@ $("generateBtn").addEventListener("click", async () => {
 
   $("results").hidden = true;
 
-  // Exemples personnels enregistrés sur le téléphone.
-  const profileText = loadProfile().trim();
-
-  const styleExamples = profileText
-    .split(/\n/)
-    .map(line => line.trim())
-    .filter(line => line.length > 0)
-    .slice(0, 15);
-
-  // Consignes transmises à Gemini.
-  const styleProfile = profileText
-    ? `Adapte les propositions à ces exemples de mon style d'écriture. 
-Respecte mes expressions naturelles, mon niveau de langage, 
-mes abréviations et ma manière d'utiliser les emojis. 
-Ne copie pas systématiquement les exemples. 
-Ne force pas le langage familier si le contexte ne le justifie pas.`
-    : "Adapte naturellement le langage au message reçu et au contexte.";
-
   try {
     const response = await fetch("/api/reply", {
       method: "POST",
-
       headers: {
         "Content-Type": "application/json"
       },
-
       body: JSON.stringify({
         message,
         image: state.imageBase64,
@@ -350,9 +183,14 @@ Ne force pas le langage familier si le contexte ne le justifie pas.`
         tones: state.tones,
         intention: $("intention").value.trim(),
 
-        // Nouveaux paramètres pour l'adaptation personnelle.
-        styleProfile,
-        styleExamples
+        // Profil d'écriture enregistré localement,
+        // s'il est configuré dans une prochaine étape.
+        styleProfile: localStorage.getItem("easydm_style_profile") || "",
+
+        // Exemples d'écriture enregistrés localement.
+        styleExamples: JSON.parse(
+          localStorage.getItem("easydm_style_examples") || "[]"
+        )
       })
     });
 
@@ -367,16 +205,17 @@ Ne force pas le langage familier si le contexte ne le justifie pas.`
     }
 
     if (!response.ok) {
-      throw new Error(
-        data.error || `Erreur serveur (${response.status}).`
-      );
+      throw new Error(data.error || `Erreur serveur (${response.status}).`);
+    }
+
+    if (!Array.isArray(data.replies) || data.replies.length === 0) {
+      throw new Error("EasyDM n'a reçu aucune proposition.");
     }
 
     $("analysis").textContent =
       data.analysis || "Analyse non disponible.";
 
     $("detectedText").hidden = !data.detectedText;
-
     $("detectedText").textContent = data.detectedText
       ? `Texte détecté dans la capture : ${data.detectedText}`
       : "";
@@ -384,7 +223,6 @@ Ne force pas le langage familier si le contexte ne le justifie pas.`
     renderReplies(data.replies);
 
     $("results").hidden = false;
-
     $("results").scrollIntoView({
       behavior: "smooth",
       block: "start"
@@ -395,20 +233,16 @@ Ne force pas le langage familier si le contexte ne le justifie pas.`
   } finally {
     btn.disabled = false;
     btn.removeAttribute("aria-busy");
-
     btn.innerHTML =
-      "<span>✨</span> Générer 5 réponses <span>💯</span>";
+      "<span>✦</span> Générer 5 réponses <span>→</span>";
   }
 });
 
-// ------------------------------
-// TUTORIEL EASYDM
-// ------------------------------
-
+// Tutoriel de bienvenue
 const steps = [
   [
     "✦",
-    "Bienvenue sur EasyDM, Une plateforme Créer par TRAVIS 01_HCKER",
+    "Bienvenue sur EasyDM",
     "Ton assistant t'aide à comprendre un message et à préparer une réponse qui te ressemble."
   ],
   [
@@ -438,7 +272,6 @@ function showStep() {
   $("onboardText").textContent = s[2];
 
   $("onboardCount").textContent = `ÉTAPE ${step + 1}/4`;
-
   $("progressBar").style.width = `${(step + 1) * 25}%`;
 
   $("practice").hidden = step !== 3;
@@ -457,7 +290,6 @@ $("onboardNext").addEventListener("click", () => {
     if (!$("practiceAnswer").value.trim()) {
       $("practiceHint").textContent =
         "Écris une réponse d'essai pour terminer.";
-
       return;
     }
 
@@ -474,7 +306,6 @@ $("onboardSkip").addEventListener("click", closeOnboarding);
 $("helpBtn").addEventListener("click", () => {
   step = 0;
   showStep();
-
   $("onboarding").hidden = false;
 });
 
@@ -483,10 +314,7 @@ if (!localStorage.getItem("easydm_onboarding")) {
   $("onboarding").hidden = false;
 }
 
-// ------------------------------
-// SERVICE WORKER
-// ------------------------------
-
+// Service Worker
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     navigator.serviceWorker
